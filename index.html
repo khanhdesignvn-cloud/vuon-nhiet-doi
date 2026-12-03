@@ -199,11 +199,11 @@ let synced=(()=>{try{return JSON.parse(localStorage.getItem('hb-synced')||'{}')}
 const persistSynced=()=>{try{localStorage.setItem('hb-synced',JSON.stringify(synced))}catch(e){}};
 let syncBusy=false,syncT;
 const STAFF=(()=>{try{return localStorage.getItem('hb-role')==='staff'}catch(e){return false}})();
-const COLS={bk:['Khách','SĐT','Phòng','Ngày đến','Ngày đi','Số đêm','Số khách','Giờ đến','Người lớn','Trẻ em','Yêu cầu','Biển số','Tiền phòng','Phát sinh','Tổng cộng','Đã thu','Còn lại','Nguồn','Nhân viên','Trạng thái','Ghi chú'],cu:['Họ tên','SĐT','Ghi chú','Số lần ở','Lần ở gần nhất'],ex:['Khách','Phòng','Ngày đến','Khoản phát sinh','Số tiền']};
+const COLS={bk:['Khách','SĐT','Phòng','Ngày đến','Ngày đi','Số đêm','Số khách','Giờ đến','Người lớn','Trẻ em','Yêu cầu','Biển số','Tiền phòng','Phát sinh','Tổng cộng','Đã thu','Còn lại','Nguồn','Nhân viên','Trạng thái','Ghi chú'],cu:['Họ tên','SĐT','Địa chỉ','Ghi chú','Số lần ở','Lần ở gần nhất'],ex:['Khách','Phòng','Ngày đến','Khoản phát sinh','Số tiền']};
 const noU=o=>{const c={...o};delete c.u;return c};
 const bkCells=b=>{const r=room(b.room);return[b.guest,b.phone||'',r?r.name:'?',b.in,b.out,nights(b),b.pax,b.eta||'',b.adults!=null?b.adults:b.pax,b.kids||0,(b.req||[]).join(', '),b.plate||'',roomTotal(b),exTotal(b),total(b),+b.deposit||0,owe(b),b.source,b.seller||'',ST[b.status],b.note||'']};
 const exCells=b=>(b.extras||[]).map(e=>[b.guest,(room(b.room)||{}).name||'?',b.in,e.name,+e.amt||0]);
-const cuCells=c=>{const bs=cBookings(c).filter(live);return[c.name,c.phone||'',c.note||'',bs.length,bs[0]?bs[0].in:'']};
+const cuCells=c=>{const bs=cBookings(c).filter(live);return[c.name,c.phone||'',c.addr||'',c.note||'',bs.length,bs[0]?bs[0].in:'']};
 const bHash=b=>JSON.stringify([noU(b),bkCells(b),exCells(b)]);
 const cHash=c=>JSON.stringify([noU(c),cuCells(c)]);
 function syncSoon(){clearTimeout(syncT);if(SY.url)syncT=setTimeout(syncPush,1500)}
@@ -288,8 +288,9 @@ function ensureCustomers(){
   S.bookings.forEach(b=>{
     const k=ckey(b.guest,b.phone);if(k==='n:')return;
     let c=S.customers.find(x=>x.id===b.cid)||S.customers.find(x=>ckey(x.name,x.phone)===k);
-    if(!c){c={id:'c'+uid(),name:b.guest,phone:b.phone,note:''};S.customers.push(c)}
+    if(!c){c={id:'c'+uid(),name:b.guest,phone:b.phone,note:'',addr:''};S.customers.push(c)}
     b.cid=c.id;
+    if(b.addr&&c.addr!==b.addr)c.addr=b.addr;if(b.cnote&&c.note!==b.cnote)c.note=b.cnote;
   });
 }
 const cBookings=c=>S.bookings.filter(b=>b.cid===c.id).sort((a,b)=>a.in<b.in?1:-1);
@@ -432,6 +433,7 @@ function closeModal(){$('#modal').classList.remove('on');$('#sheet').oninput=$('
 function bookingForm(src,isNew){
   const d=JSON.parse(JSON.stringify(src));d.extras=d.extras||[];d.req=d.req||[];
   if(d.adults==null){d.adults=d.pax||2;d.kids=0}d.kids=d.kids||0;
+  const cc0=S.customers.find(c=>c.id===d.cid);if(cc0){if(!d.addr)d.addr=cc0.addr||'';if(!d.cnote)d.cnote=cc0.note||''}
   const sellers=sellersList();
   const exHtml=()=>d.extras.map((e,i)=>`<div class="ex"><input data-ex="${i}:name" value="${esc(e.name)}" placeholder="Khoản phát sinh"><input data-ex="${i}:amt" type="number" inputmode="numeric" value="${e.amt||''}" placeholder="Số tiền"><button data-exdel="${i}" aria-label="Xoá">✕</button></div>`).join('');
   const reqHtml=()=>REQS.map(x=>`<button type="button" class="chip ${d.req.includes(x)?'on':''}" data-req="${esc(x)}">${d.req.includes(x)?'✓ ':''}${esc(x)}</button>`).join('');
@@ -441,6 +443,8 @@ function bookingForm(src,isNew){
   <label>Tên khách</label><input id="f_guest" list="dl_n" value="${esc(d.guest)}" placeholder="Họ tên" autocomplete="off">
   <datalist id="dl_n">${S.customers.map(c=>`<option value="${esc(c.name)}">${esc(c.phone)}</option>`).join('')}</datalist>
   <label>Số điện thoại</label><input id="f_phone" list="dl_p" type="tel" inputmode="tel" value="${esc(d.phone)}" autocomplete="off"><datalist id="dl_p">${S.customers.filter(c=>c.phone).map(c=>`<option value="${esc(c.phone)}">${esc(c.name)}</option>`).join('')}</datalist>
+  <label>Địa chỉ khách</label><input id="f_addr" value="${esc(d.addr||'')}" placeholder="Quê quán / nơi ở">
+  <label>Ghi chú về khách</label><input id="f_cnote" value="${esc(d.cnote||'')}" placeholder="Khách quen, sở thích…">
   <label>Phòng</label><select id="f_room">${S.rooms.map(r=>`<option value="${r.id}" ${r.id===d.room?'selected':''}>${esc(r.name)} · ${esc(r.type)}</option>`).join('')}</select>
   <label>Ngày đến – ngày đi</label>
   <div class="chips"><button type="button" class="chip" data-qd="0">Hôm nay</button><button type="button" class="chip" data-qd="1">Ngày mai</button></div>
@@ -461,15 +465,16 @@ function bookingForm(src,isNew){
   <details style="margin-top:10px"><summary style="color:var(--mute);font-size:13px">Thông tin thêm: biển số xe, giấy tờ, giá riêng</summary>
    <label>Biển số xe</label><input id="f_plate" value="${esc(d.plate||'')}" autocapitalize="characters">
    <label>Giấy tờ (CCCD / hộ chiếu)</label><input id="f_cccd" value="${esc(d.cccd||'')}">
-   <label>Giá thoả thuận / đêm (để trống = theo bảng giá)</label><input id="f_price" type="number" inputmode="numeric" value="${d.price||''}" placeholder="Theo bảng giá"></details>
+   <label>Giá thoả thuận / đêm (để trống = theo bảng giá)</label><input id="f_price" type="number" inputmode="numeric" value="${d.price||''}" placeholder="Theo bảng giá" inputmode="numeric"></details>
   <label>Ghi chú</label><textarea id="f_note" rows="2">${esc(d.note)}</textarea>
   <div id="f_info"></div>
   <div class="sticky"><div class="row">${isNew?'<button class="btn sp" id="f_save">Lưu đặt phòng</button>':'<button class="btn ghost" id="f_copy">Sao chép</button><button class="btn red" id="f_del">Xoá</button><span class="sp"></span>'}</div></div>`);
-  const read=()=>({...d,guest:$('#f_guest').value.trim(),phone:$('#f_phone').value.trim(),pax:(d.adults||0)+(d.kids||0),room:$('#f_room').value,in:$('#f_in').value,out:$('#f_out').value,price:+$('#f_price').value||0,deposit:+$('#f_dep').value||0,source:$('#f_src').value,eta:$('#f_eta').value,plate:$('#f_plate').value.trim(),cccd:$('#f_cccd').value.trim(),status:$('#f_st').value,note:$('#f_note').value.trim()});
+  const read=()=>({...d,guest:$('#f_guest').value.trim(),addr:$('#f_addr').value.trim(),cnote:$('#f_cnote').value.trim(),phone:$('#f_phone').value.trim(),pax:(d.adults||0)+(d.kids||0),room:$('#f_room').value,in:$('#f_in').value,out:$('#f_out').value,price:+$('#f_price').value||0,deposit:+$('#f_dep').value||0,source:$('#f_src').value,eta:$('#f_eta').value,plate:$('#f_plate').value.trim(),cccd:$('#f_cccd').value.trim(),status:$('#f_st').value,note:$('#f_note').value.trim()});
   let bad='';
   const upd=()=>{const x=read();const c=conflicts(x);const r=room(x.room);bad='';
     if(!x.guest)bad='Nhập tên khách';else if(!x.in||!x.out||x.out<=x.in)bad='Ngày đi phải sau ngày đến';
     $('#v_nights').textContent=x.in&&x.out&&x.out>x.in?nights(x):0;
+    const nn=Math.max(1,nights(x)),def=Math.round(roomTotal({...x,price:0})/nn);$('#f_price').placeholder=(def?money(def):'Theo bảng giá')+' (theo bảng giá)';
     const sp=split(x);const how=x.price>0?nights(x)+' đêm × '+money(x.price):([sp.wd?sp.wd+' đêm T2–T5':'',sp.we?sp.we+' đêm T6–CN':''].filter(Boolean).join(' + ')||'0 đêm');
     let h=`<div class="sum"><div><span>Tiền phòng · ${how}</span><span>${money(roomTotal(x))}</span></div>${exTotal(x)?`<div><span>Phát sinh</span><span>${money(exTotal(x))}</span></div>`:''}<div><span>Tổng cộng</span><span>${money(total(x))}</span></div><div><span>Đã thu</span><span>${money(x.deposit)}</span></div><div class="big"><span>Còn phải thu</span><span>${money(owe(x))}</span></div></div>`;
     if(r&&x.pax>r.cap)h+=`<div class="warn">Phòng này tối đa ${r.cap} khách.</div>`;
@@ -487,8 +492,8 @@ function bookingForm(src,isNew){
     upd()};
   sh.onchange=e=>{const t=e.target;
     if(t.id==='f_in'&&$('#f_out').value<=t.value)$('#f_out').value=addD(t.value,1);
-    if(t.id==='f_phone'){const c=S.customers.find(c=>digits(c.phone)&&digits(c.phone)===digits(t.value));if(c&&!$('#f_guest').value.trim())$('#f_guest').value=c.name}
-    if(t.id==='f_guest'){const c=S.customers.find(c=>c.name===t.value.trim());if(c&&!$('#f_phone').value.trim())$('#f_phone').value=c.phone||''}
+    if(t.id==='f_phone'){const c=S.customers.find(c=>digits(c.phone)&&digits(c.phone)===digits(t.value));if(c){if(!$('#f_guest').value.trim())$('#f_guest').value=c.name;if(!$('#f_addr').value)$('#f_addr').value=c.addr||'';if(!$('#f_cnote').value)$('#f_cnote').value=c.note||''}}
+    if(t.id==='f_guest'){const c=S.customers.find(c=>c.name===t.value.trim());if(c){if(!$('#f_phone').value.trim())$('#f_phone').value=c.phone||'';if(!$('#f_addr').value)$('#f_addr').value=c.addr||'';if(!$('#f_cnote').value)$('#f_cnote').value=c.note||''}}
     upd()};
   sh.onclick=e=>{const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
     if(ds.req){const i=d.req.indexOf(ds.req);i>=0?d.req.splice(i,1):d.req.push(ds.req);drawChips();upd()}
@@ -523,12 +528,13 @@ function custForm(id){
   openModal(`<div class="sh"><h3>Khách hàng</h3><button class="btn ghost sm" id="mx">Xong</button></div>
   <label>Họ tên</label><input id="c_name" value="${esc(c.name)}">
   <label>Số điện thoại</label><input id="c_phone" type="tel" inputmode="tel" value="${esc(c.phone)}">
+  <label>Địa chỉ</label><input id="c_addr" value="${esc(c.addr||'')}">
   <label>Ghi chú (sở thích, yêu cầu, lưu ý…)</label><textarea id="c_note" rows="3">${esc(c.note)}</textarea>
   <div class="sum"><div><span>Số lần ở</span><span>${bs.filter(live).length}</span></div><div class="big"><span>Lần ở gần nhất</span><span>${bs.filter(live)[0]?fd(bs.filter(live)[0].in):'-'}</span></div></div>
   <h2>Lịch sử đặt phòng</h2><div class="list">${bs.map(b=>bkCard(b)).join('')||'<div class="empty">Chưa có</div>'}</div>
   <div class="sticky"><button class="btn full" id="c_new">+ Đặt phòng cho khách này</button></div>`);
   const sh=$('#sheet');
-  sh.oninput=e=>{c.name=$('#c_name').value;c.phone=$('#c_phone').value;c.note=$('#c_note').value;
+  sh.oninput=e=>{c.name=$('#c_name').value;c.phone=$('#c_phone').value;c.addr=$('#c_addr').value;c.note=$('#c_note').value;
     S.bookings.filter(b=>b.cid===c.id).forEach(b=>{b.guest=c.name;b.phone=c.phone});save()};
   sh.onclick=e=>{
     if(e.target.id==='mx')closeModal();
