@@ -84,8 +84,8 @@ function doGet(e) {
   const p = e.parameter || {};
   if (p.token !== TOKEN) return out_({ ok: false, err: 'token' });
   const ss = ss_();
-  const res = { ok: true, sheetUrl: ss.getUrl(), bookings: [], customers: [], deleted: [] };
-  [['Đơn đặt phòng', 'bookings'], ['Khách hàng', 'customers']].forEach(function (x) {
+  const res = { ok: true, sheetUrl: ss.getUrl(), bookings: [], customers: [], rooms: [], deleted: [] };
+  [['Đơn đặt phòng', 'bookings'], ['Khách hàng', 'customers'], ['Tình trạng phòng', 'rooms']].forEach(function (x) {
     const sh = ss.getSheetByName(x[0]);
     if (!sh || sh.getLastRow() < 2) return;
     const lc = sh.getLastColumn();
