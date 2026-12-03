@@ -5,6 +5,18 @@
  */
 const TOKEN = 'DOI_MA_BAO_MAT_O_DAY';  // đặt một chuỗi bí mật riêng, không đưa lên GitHub
 
+// Tài khoản đăng nhập (chỉ nằm trong script, không đưa lên GitHub)
+const USERS = {
+  admin:    { p: 'MAT_KHAU_ADMIN',    role: 'admin', name: 'Quản trị' },
+  banhang1: { p: 'MAT_KHAU_BANHANG1', role: 'staff', name: 'Bán hàng 1' },
+  banhang2: { p: 'MAT_KHAU_BANHANG2', role: 'staff', name: 'Bán hàng 2' }
+};
+function login_(d) {
+  const u = USERS[String(d.u || '').toLowerCase()];
+  if (!u || u.p !== String(d.p || '')) { Utilities.sleep(800); return out_({ ok: false }); }
+  return out_({ ok: true, role: u.role, name: u.name, token: TOKEN });
+}
+
 function ss_() {
   const p = PropertiesService.getScriptProperties();
   const id = p.getProperty('SSID');
@@ -35,6 +47,7 @@ function sheet_(ss, name, headers, textCols) {
 }
 
 function doPost(e) {
+  try { const q = JSON.parse(e.postData.contents); if (q.action === 'login') return login_(q); } catch (err) {}
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
