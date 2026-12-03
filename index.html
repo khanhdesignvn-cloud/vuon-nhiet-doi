@@ -198,6 +198,7 @@ function save(){persist();syncSoon()}
 let SY=(()=>{try{return JSON.parse(localStorage.getItem('hb-sync')||'{}')}catch(e){return{}}})();
 const SESS=(()=>{try{return JSON.parse(localStorage.getItem('hb-sess')||'null')}catch(e){return null}})();
 (function(){const m=location.hash.match(/sync=([^&]+)/);if(!m)return;try{const o=JSON.parse(atob(decodeURIComponent(m[1])));SY={url:o.u,token:SY.url===o.u?SY.token:''};localStorage.setItem('hb-sync',JSON.stringify(SY));history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+if(!SY.url)SY.url='https://script.google.com/macros/s/AKfycbyGLdEJPeyNN5tFXjoCj22bg_XUd0Lr-wvA6VHU4spHKscD0ILgmvf_Lkt39kWSA5wiHA/exec';
 const persistSY=()=>{try{localStorage.setItem('hb-sync',JSON.stringify(SY))}catch(e){}};
 let synced=(()=>{try{return JSON.parse(localStorage.getItem('hb-synced')||'{}')}catch(e){return{}}})();
 const persistSynced=()=>{try{localStorage.setItem('hb-synced',JSON.stringify(synced))}catch(e){}};
