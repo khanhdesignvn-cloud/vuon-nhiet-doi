@@ -123,6 +123,7 @@ button:active{opacity:.8;transform:scale(.98)}
 summary{cursor:pointer;padding:6px 0}
 #login{position:fixed;inset:0;z-index:99;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:28px;gap:6px}
 #login img{width:120px;margin:0 auto 12px}#login h2{text-align:center;margin:0 0 10px}#login .warn{margin-top:10px}
+.cb{display:flex;gap:8px;margin-top:8px}.cb a{flex:1;text-align:center;padding:9px 0;border-radius:12px;border:1px solid var(--g);color:var(--g2);font-size:14px;font-weight:600;text-decoration:none;background:#fff}
 </style>
 </head>
 <body>
@@ -300,7 +301,7 @@ const cBookings=c=>S.bookings.filter(b=>b.cid===c.id).sort((a,b)=>a.in<b.in?1:-1
 const cSpend=c=>cBookings(c).filter(live).reduce((s,b)=>s+total(b),0);
 
 function render(){
-  $('#hname').textContent=S.hotel;$('#btnTools').style.display=STAFF?'none':'';$('#btnUser').textContent='👤 '+ME;
+  $('#hname').textContent=S.hotel;$('#btnTools').style.display=STAFF?'none':'';$('#btnUser').textContent='👤 '+ME+' · Thoát';
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   $('#view').innerHTML=({home:vHome,cal:vCal,list:vList,cus:vCus,find:vFind,price:vPrice})[tab]();
 }
@@ -313,12 +314,14 @@ const presets=()=>{if(!S.presets)S.presets=EXTRAS.map(n=>({name:n,amt:0}));retur
 const hkOf=id=>(S.hk&&S.hk[id])||'sach';
 function setHk(id,v){S.hk=S.hk||{};S.hku=S.hku||{};S.hk[id]=v;S.hku[id]=Date.now();save()}
 const paxTxt=b=>b.adults!=null?b.adults+' NL'+(b.kids?' + '+b.kids+' TE':''):b.pax+' khách';
+const zl=p=>{const d=digits(p||'');return d.startsWith('0')?'84'+d.slice(1):d};
+const callBtns=b=>digits(b.phone||'')?`<div class="cb"><a class="act" href="tel:${digits(b.phone)}">📞 Gọi</a><a class="act" href="https://zalo.me/${zl(b.phone)}" target="_blank" rel="noopener">💬 Zalo</a></div>`:'';
 const extraInfo=b=>{const a=[];if(b.eta)a.push('🕒 '+b.eta);if((b.req||[]).length)a.push('★ '+b.req.map(esc).join(', '));if(b.plate)a.push('🚗 '+esc(b.plate));return a.length?`<div class="s">${a.join(' · ')}</div>`:''};
 function bkCard(b,actions){
   const r=room(b.room);const o=owe(b);
   return `<div class="card bk" data-edit="${b.id}"><div><div class="t">${esc(b.guest)} ${tag(b.status)}</div>
   <div class="s">${esc(r?r.name:'?')} · ${fd(b.in)} → ${fd(b.out)} · ${nights(b)} đêm · ${paxTxt(b)}</div>
-  <div class="s">${b.phone?'☎ '+esc(b.phone)+' · ':''}${esc(b.source)}${b.seller?' · '+esc(b.seller):''}</div>${extraInfo(b)}${b.note?`<div class="s">📝 ${esc(b.note)}</div>`:''}${(b.extras||[]).length?`<div class="s">+ ${b.extras.map(e=>esc(e.name)).join(', ')}</div>`:''}${actions||''}</div>
+  <div class="s">${b.phone?'☎ '+esc(b.phone)+' · ':''}${esc(b.source)}${b.seller?' · '+esc(b.seller):''}</div>${extraInfo(b)}${b.note?`<div class="s">📝 ${esc(b.note)}</div>`:''}${callBtns(b)}${(b.extras||[]).length?`<div class="s">+ ${b.extras.map(e=>esc(e.name)).join(', ')}</div>`:''}${actions||''}</div>
   <div class="amt">${o>0?`<div class="s" style="color:var(--warn)">Còn ${money(o)}</div>`:''}</div></div>`;
 }
 const quick=b=>['giu','coc','xn'].includes(b.status)?`<div style="margin-top:8px"><button class="btn sm" data-go="${b.id}:o">Nhận phòng</button></div>`:b.status==='o'?`<div style="margin-top:8px"><button class="btn sm" data-go="${b.id}:tra">Trả phòng</button></div>`:'';
@@ -344,7 +347,7 @@ function roomBoard(t){
     if(cur){
       const inn=cur.status==='o';cls=inn?'in':'arr';
       badge=inn?'<span class="tag st-o">Đang ở</span>':cur.in===t?'<span class="tag st-xn">Đến hôm nay</span>':'<span class="tag st-giu">Chưa nhận phòng</span>';
-      body=`<div class="t" style="margin-top:4px">${esc(cur.guest)}</div><div class="s">${cur.phone?'☎ '+esc(cur.phone)+' · ':''}${paxTxt(cur)} · ${fd(cur.in)} → ${fd(cur.out)}</div>${extraInfo(cur)}${cur.note?`<div class="s">📝 ${esc(cur.note)}</div>`:''}${(cur.extras||[]).length?`<div class="s">+ ${cur.extras.map(e=>esc(e.name)).join(', ')}</div>`:''}`;
+      body=`<div class="t" style="margin-top:4px">${esc(cur.guest)}</div><div class="s">${cur.phone?'☎ '+esc(cur.phone)+' · ':''}${paxTxt(cur)} · ${fd(cur.in)} → ${fd(cur.out)}</div>${extraInfo(cur)}${cur.note?`<div class="s">📝 ${esc(cur.note)}</div>`:''}${(cur.extras||[]).length?`<div class="s">+ ${cur.extras.map(e=>esc(e.name)).join(', ')}</div>`:''}${callBtns(cur)}`;
       go=`data-edit="${cur.id}"`;
     }
     if(out&&(!cur||out.id!==cur.id)){
@@ -604,6 +607,7 @@ function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectUR
   if(window.top!==window.self){copy(t);toast('Đã sao chép nội dung')}}
 
 document.addEventListener('click',e=>{
+  if(e.target.closest('a.act')){e.stopPropagation();return}
   const g=e.target.closest('[data-go]');
   if(g){e.stopPropagation();const[id,st]=g.dataset.go.split(':');const gb=S.bookings.find(x=>x.id===id);gb.status=st;if(st==='tra')setHk(gb.room,'ban');save();render();toast(ST[st]);return}
   const hkb=e.target.closest('[data-hk]');
@@ -653,17 +657,17 @@ async function doLogin(u,p){
 function showLogin(){
   const d=document.createElement('div');d.id='login';
   d.innerHTML=`<img src="${document.querySelector('header .logo').src}" alt=""><h2>Đăng nhập</h2>
-  <label>Tài khoản</label><input id="l_u" autocapitalize="off" autocorrect="off" autocomplete="username">
-  <label>Mật khẩu</label><input id="l_p" type="password" autocomplete="current-password">
+  <form id="l_f" autocomplete="on" style="display:contents"><label>Tài khoản</label><input id="l_u" name="username" autocapitalize="off" autocorrect="off" autocomplete="username" value="${esc(localStorage.getItem('hb-lastu')||'')}">
+  <label>Mật khẩu</label><input id="l_p" name="password" type="password" autocomplete="current-password">
   <div id="l_e" class="warn" style="display:none"></div>
-  <button class="btn full" id="l_go" style="margin-top:14px">Đăng nhập</button>`;
+  <button class="btn full" type="submit" id="l_go" style="margin-top:14px">Đăng nhập</button></form>`;
   document.body.appendChild(d);
   const go=async()=>{const e=$('#l_e');e.style.display='none';$('#l_go').disabled=true;$('#l_go').textContent='Đang kiểm tra…';
     const o=await doLogin($('#l_u').value,$('#l_p').value);
     $('#l_go').disabled=false;$('#l_go').textContent='Đăng nhập';
-    if(o&&o!=='offline'&&o!=='nourl'){try{localStorage.setItem('hb-sess',JSON.stringify({u:o.u,role:o.role,name:o.name}))}catch(x){}location.reload()}
+    if(o&&o!=='offline'&&o!=='nourl'){try{localStorage.setItem('hb-lastu',o.u);localStorage.setItem('hb-sess',JSON.stringify({u:o.u,role:o.role,name:o.name}))}catch(x){}location.reload()}
     else{e.textContent=o==='offline'?'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.':o==='nourl'?'Hãy mở app bằng link quản trị đã được cấp.':'Sai tài khoản hoặc mật khẩu';e.style.display='block'}};
-  $('#l_go').onclick=go;$('#l_p').onkeydown=e=>{if(e.key==='Enter')go()};
+  $('#l_f').onsubmit=e=>{e.preventDefault();go()};
 }
 $('#btnUser').onclick=()=>{if(confirm('Đăng xuất tài khoản '+ME+'?')){try{localStorage.removeItem('hb-sess');SY.token='';persistSY()}catch(e){}location.reload()}};
 if(!SESS){$('#view').innerHTML='';showLogin()}else{ensureCustomers();save();render();startSync()}
